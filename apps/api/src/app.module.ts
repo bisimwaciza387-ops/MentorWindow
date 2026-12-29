@@ -2,10 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from './auth/auth.module';
-import { Booking, BookingSchema } from './bookings/booking.schema';
+import { BookingsModule } from './bookings/bookings.module';
 import { HealthController } from './health/health.controller';
-import { SlotsModule } from './slots/slots.module';
-import { TutorProfile, TutorProfileSchema } from './tutor-profiles/tutor-profile.schema';
+import { TutorProfilesModule } from './tutor-profiles/tutor-profiles.module';
 
 @Module({
   imports: [
@@ -16,12 +15,9 @@ import { TutorProfile, TutorProfileSchema } from './tutor-profiles/tutor-profile
         uri: config.get<string>('MONGODB_URI') ?? 'mongodb://localhost:27017/mentorwindow',
       }),
     }),
-    MongooseModule.forFeature([
-      { name: TutorProfile.name, schema: TutorProfileSchema },
-      { name: Booking.name, schema: BookingSchema },
-    ]),
     AuthModule,
-    SlotsModule,
+    TutorProfilesModule,
+    BookingsModule,
   ],
   controllers: [HealthController],
 })
