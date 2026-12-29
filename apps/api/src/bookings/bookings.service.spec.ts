@@ -10,12 +10,13 @@ const bookingId = new Types.ObjectId().toString();
 
 describe('BookingsService', () => {
   let service: BookingsService;
-  let bookings: { create: jest.Mock; findById: jest.Mock };
-  let profiles: { findOneAndUpdate: jest.Mock; exists: jest.Mock; findById: jest.Mock; updateOne: jest.Mock };
+  let bookings: { create: jest.Mock; find: jest.Mock; findById: jest.Mock };
+  let profiles: { find: jest.Mock; findOneAndUpdate: jest.Mock; exists: jest.Mock; findById: jest.Mock; updateOne: jest.Mock };
 
   beforeEach(() => {
-    bookings = { create: jest.fn(), findById: jest.fn() };
+    bookings = { create: jest.fn(), find: jest.fn(), findById: jest.fn() };
     profiles = {
+      find: jest.fn(),
       findOneAndUpdate: jest.fn(),
       exists: jest.fn(),
       findById: jest.fn(),
@@ -86,6 +87,52 @@ describe('BookingsService', () => {
 
     expect(booking.save).toHaveBeenCalledTimes(1);
     expect(result.status).toBe('completed');
+  });
+
+  it('lists bookings scoped strictly to profiles owned by the authenticated tutor', async () => {
+    const ownProfileId = new Types.ObjectId();
+    const otherProfileId = new Types.ObjectId();
+    const learner = { _id: new Types.ObjectId(learnerA), name: 'Sample learner', email: 'learner@example.test' };
+    const booking = {
+      _id: new Types.ObjectId(bookingId),
+      tutorProfileId: ownProfileId,
+      learnerId: learner,
+      slotId: 'slot-owned',
+      status: 'booked',
+    };
+    profiles.find = jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: ownProfileId,
+              skill: 'Web development',
+              slots: [{ slotId: 'slot-owned', startAt: new Date('2027-02-01T09:00:00Z'), status: 'booked' }],
+            },
+          ]),
+        }),
+      }),
+    });
+    bookings.find = jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnValue({
+        populate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([booking]) }),
+        }),
+      }),
+    });
+
+    const result = await service.tutorMine(tutorId);
+
+    expect(profiles.find).toHaveBeenCalledWith({ userId: tutorId });
+    expect(bookings.find).toHaveBeenCalledWith({ tutorProfileId: { $in: [ownProfileId] } });
+    expect(bookings.find).not.toHaveBeenCalledWith({ tutorProfileId: { $in: [otherProfileId] } });
+    expect(result).toEqual([
+      expect.objectContaining({
+        learner: { id: learnerA, name: 'Sample learner', email: 'learner@example.test' },
+        tutorProfile: { id: ownProfileId.toString(), skill: 'Web development' },
+        slot: expect.objectContaining({ slotId: 'slot-owned', status: 'booked' }),
+      }),
+    ]);
   });
 
   function mockBooking(overrides: { learnerId: Types.ObjectId; status: string }) {

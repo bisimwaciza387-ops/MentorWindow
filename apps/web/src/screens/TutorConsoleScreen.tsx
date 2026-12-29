@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { api, getUser, TutorSlot } from '../api';
+import { api, getUser, TutorBooking } from '../api';
 import { formatDate, shortId } from './SlotsDirectoryScreen';
 
 export function TutorConsoleScreen() {
@@ -11,24 +11,24 @@ export function TutorConsoleScreen() {
   const [bio, setBio] = useState('');
   const [startAt, setStartAt] = useState('');
   const [bookingId, setBookingId] = useState('');
-  const [bookedSlots, setBookedSlots] = useState<TutorSlot[]>([]);
+  const [bookings, setBookings] = useState<TutorBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [bookingsError, setBookingsError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const loadBookedSlots = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setBookingsError('');
     try {
-      const page = await api.slots({ page: 1, limit: 100, status: 'booked' });
-      setBookedSlots(profileId ? page.items.filter((slot) => slot.tutorProfileId === profileId) : []);
+      setBookings(await api.tutorMine());
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Tutor slots could not be loaded.');
+      setBookingsError(reason instanceof Error ? reason.message : 'Tutor bookings could not be loaded.');
     } finally {
       setLoading(false);
     }
-  }, [profileId]);
+  }, []);
 
   useEffect(() => { void loadBookedSlots(); }, [loadBookedSlots]);
 
@@ -78,12 +78,12 @@ export function TutorConsoleScreen() {
     }
   }
 
-  async function updateBooking(status: 'completed' | 'canceled') {
+  async function updateBooking(status: 'completed' | 'canceled', id = bookingId.trim()) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      await api.bookingStatus(bookingId.trim(), status);
+      await api.bookingStatus(id, status);
       setNotice(`Booking marked ${status}.`);
       setBookingId('');
       await loadBookedSlots();
@@ -125,11 +125,19 @@ export function TutorConsoleScreen() {
         </section>
       </div>
 
-      <section className="content-section"><div className="section-heading"><div><h2>Your booked slots</h2><p className="muted">Use a booking ID above to update its status.</p></div><button className="button button-quiet" onClick={() => void loadBookedSlots()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button></div>
-        {loading && <div className="state-box" role="status"><span className="spinner" />Loading your booked slots…</div>}
-        {!loading && error && <div className="state-box state-error"><strong>Booked slots couldn’t load</strong><p>{error}</p></div>}
-        {!loading && !error && bookedSlots.length === 0 && <div className="state-box">No booked slots on this profile right now.</div>}
-        {!loading && !error && bookedSlots.length > 0 && <div className="slot-grid">{bookedSlots.map((slot) => <article className="panel slot-card" key={slot.slotId}><div className="card-topline"><span className="skill-tag">{slot.skill}</span><span className="status status-booked">booked</span></div><h3>{formatDate(slot.startAt)}</h3><p className="small-label">Slot <code>{shortId(slot.slotId)}</code></p></article>)}</div>}
+      <section className="content-section"><div className="section-heading"><div><h2>Your bookings</h2><p className="muted">Bookings across all tutor profiles on your account.</p></div><button className="button button-quiet" onClick={() => void loadBookedSlots()} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button></div>
+        {loading && <div className="state-box" role="status"><span className="spinner" />Loading your bookings…</div>}
+        {!loading && bookingsError && <div className="state-box state-error"><strong>Bookings couldn’t load</strong><p>{bookingsError}</p><button className="button button-quiet" onClick={() => void loadBookedSlots()}>Try again</button></div>}
+        {!loading && !bookingsError && bookings.length === 0 && <div className="state-box">No bookings for your tutor profiles yet.</div>}
+        {!loading && !bookingsError && bookings.length > 0 && <div className="booking-list">{bookings.map((booking) => <article className="panel tutor-booking-card" key={booking._id}>
+          <div className="tutor-booking-copy"><div className="card-topline"><span className="skill-tag">{booking.tutorProfile?.skill ?? 'Tutor session'}</span><span className={`status status-${booking.status}`}>{booking.status}</span></div>
+            <h3>{booking.slot ? formatDate(booking.slot.startAt) : 'Slot details unavailable'}</h3>
+            <p className="muted">Learner: {booking.learner?.name || 'Learner'}{booking.learner?.email ? ` · ${booking.learner.email}` : ''}</p>
+            <p className="small-label">Booking <code>{booking._id}</code> · Slot <code>{shortId(booking.slotId)}</code></p>
+            {booking.notes && <p className="small-label">Note: {booking.notes}</p>}
+          </div>
+          {booking.status === 'booked' && <div className="booking-actions"><button className="button button-primary" disabled={busy} onClick={() => void updateBooking('completed', booking._id)}>Mark completed</button><button className="button button-quiet" disabled={busy} onClick={() => void updateBooking('canceled', booking._id)}>Cancel session</button></div>}
+        </article>)}</div>}
       </section>
     </section>
   );

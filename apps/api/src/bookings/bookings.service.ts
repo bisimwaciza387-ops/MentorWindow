@@ -56,6 +56,44 @@ export class BookingsService {
     return this.bookings.find({ learnerId: userId }).sort({ createdAt: -1 }).exec();
   }
 
+  async tutorMine(tutorId: string) {
+    const profiles = await this.profiles
+      .find({ userId: tutorId })
+      .select('_id skill slots')
+      .lean()
+      .exec();
+    if (profiles.length === 0) return [];
+
+    const profilesById = new Map(profiles.map((profile) => [String(profile._id), profile]));
+    const bookings = await this.bookings
+      .find({ tutorProfileId: { $in: profiles.map((profile) => profile._id) } })
+      .sort({ createdAt: -1 })
+      .populate('learnerId', 'name email')
+      .lean()
+      .exec();
+
+    return bookings.map((booking) => {
+      const profile = profilesById.get(String(booking.tutorProfileId));
+      const slot = profile?.slots.find((item) => item.slotId === booking.slotId) ?? null;
+      const learner = booking.learnerId as unknown as {
+        _id?: Types.ObjectId;
+        name?: string;
+        email?: string;
+      };
+      const learnerId = learner?._id ? learner._id.toString() : String(booking.learnerId);
+
+      return {
+        ...booking,
+        learnerId,
+        learner: learner?._id
+          ? { id: learnerId, name: learner.name ?? '', email: learner.email ?? '' }
+          : null,
+        tutorProfile: profile ? { id: String(profile._id), skill: profile.skill } : null,
+        slot,
+      };
+    });
+  }
+
   async getOne(id: string, actor: JwtPayload) {
     const booking = await this.findBooking(id);
     const profile = await this.profiles.findById(booking.tutorProfileId).select('userId').exec();

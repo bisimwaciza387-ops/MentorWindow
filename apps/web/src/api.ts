@@ -40,6 +40,12 @@ export interface Booking {
   createdAt?: string;
 }
 
+export interface TutorBooking extends Booking {
+  learner: { id: string; name: string; email: string } | null;
+  tutorProfile: { id: string; skill: string } | null;
+  slot: { slotId: string; startAt: string; status: SlotStatus } | null;
+}
+
 interface ApiErrorBody {
   message?: string | string[];
 }
@@ -113,6 +119,7 @@ export const api = {
     return apiRequest<Page<TutorSlot>>(`/slots?${search.toString()}`);
   },
   mine: () => apiRequest<Booking[]>('/bookings/mine'),
+  tutorMine: () => apiRequest<TutorBooking[]>('/bookings/tutor'),
   book: (input: { tutorProfileId: string; slotId: string; notes?: string }) =>
     apiRequest<Booking>('/bookings', { method: 'POST', body: JSON.stringify(input) }),
   bookingStatus: (id: string, status: 'completed' | 'canceled') =>

@@ -115,6 +115,10 @@ code { max-width: 100%; padding: 2px 5px; border-radius: 5px; color: #526960; ba
 .section-heading .muted { margin: 5px 0 0; font-size: 12px; }
 .booking-list { display: flex; flex-direction: column; gap: 10px; }
 .booking-card { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.tutor-booking-card { padding: 17px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tutor-booking-copy { min-width: 0; }
+.tutor-booking-copy h3 { margin-top: 10px; }
+.tutor-booking-copy .muted { margin: 6px 0 0; font-size: 12px; }
 .booking-main { min-width: 0; }
 .booking-main h3 { margin: 9px 0 0; }
 .booking-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; }
@@ -171,6 +175,7 @@ code { max-width: 100%; padding: 2px 5px; border-radius: 5px; color: #526960; ba
   .slot-grid { grid-template-columns: minmax(0, 1fr); }
   .slot-card { padding: 16px; }
   .booking-card { align-items: stretch; flex-direction: column; gap: 11px; }
+  .tutor-booking-card { align-items: stretch; flex-direction: column; gap: 12px; }
   .booking-actions { justify-content: flex-start; }
   .pagination { gap: 8px; }
   .pagination .button { padding: 8px 10px; }

@@ -38,6 +38,14 @@ export class BookingsController {
     return this.bookings.mine(user.sub);
   }
 
+  @Get('tutor')
+  @Roles('tutor')
+  @ApiOperation({ summary: 'List bookings for the authenticated tutor’s profiles' })
+  @ApiOkResponse({ description: 'Tutor bookings with learner and slot context' })
+  tutorMine(@CurrentUser() user: JwtPayload) {
+    return this.bookings.tutorMine(user.sub);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get a booking as its learner or tutor' })
   @ApiOkResponse({ description: 'Booking details' })
