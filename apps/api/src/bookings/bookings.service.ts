@@ -60,7 +60,7 @@ export class BookingsService {
     const booking = await this.findBooking(id);
     const profile = await this.profiles.findById(booking.tutorProfileId).select('userId').exec();
     const isLearner = booking.learnerId.toString() === actor.sub;
-    const isTutor = profile?.userId.toString() === actor.sub;
+    const isTutor = profile?.userId?.toString() === actor.sub;
     if (!isLearner && !isTutor) throw new ForbiddenException('You do not have access to this booking');
     return booking;
   }
