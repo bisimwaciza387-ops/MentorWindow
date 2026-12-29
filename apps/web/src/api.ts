@@ -50,7 +50,8 @@ interface ApiErrorBody {
   message?: string | string[];
 }
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+// The API has no global prefix, so this base URL must not include `/api`.
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const TOKEN_KEY = 'mentorwindow.accessToken';
 const USER_KEY = 'mentorwindow.user';
 

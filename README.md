@@ -69,13 +69,9 @@ Open a second terminal at the repository root:
 ```sh
 cd apps/web
 npm ci
-cp ../../.env.example .env.local
+cp .env.example .env.local
 npm run build
 npm run dev
 ```
 
-`VITE_API_URL` in `.env.local` should be `http://localhost:3000`. Open the Vite URL printed by the dev server, usually `http://localhost:5173`.
-
-## Local browser API note
-
-The web app and API use different local ports. The current API bootstrap doesn’t enable CORS, so browsers may block web app requests even when both servers are running. Swagger requests at `http://localhost:3000/api/docs` and the web production build work independently. Browser-based login and data screens need a local same-origin proxy or API CORS support; this repository setup does not configure either.
+`VITE_API_URL` in `apps/web/.env.local` should be `http://localhost:3000` (without `/api`). The API has no global prefix, so login is `POST /auth/login`. Open the Vite URL printed by the dev server, usually `http://localhost:5173`. The API allows both localhost Vite origins with credentials; additional origins can be listed as a comma-separated `CORS_ORIGIN` value in `apps/api/.env`.
